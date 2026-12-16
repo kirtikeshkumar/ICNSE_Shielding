@@ -199,22 +199,24 @@ void MyPrimaryGenerator::GeneratePrimaries(G4Event *anEvent)
     }
   }
 
-  // CylinderVolumeSource(locations[chosenIndex], radius, halfHt);
-  radius = 0.2 * cm;
-  halfHt = 0.1 * cm;
-  CylinderVolumeSource(G4ThreeVector(0., 0., 0.), radius, halfHt);
+  chosenIndex = 0;
+
+  CylinderVolumeSource(locations[chosenIndex], radius, halfHt);
+  // radius = 0.2 * cm;
+  // halfHt = 0.1 * cm;
+  // CylinderVolumeSource(G4ThreeVector(0., 0., 0.), radius, halfHt);
 
   G4ParticleDefinition *particle = fParticleGun->GetParticleDefinition();
 
   if (particle == G4Geantino::Geantino() ||
-      particle->GetParticleName() == "Cs137")
+      particle->GetParticleName() == "K40")
   {
     // ||particle->GetParticleName() == "Sr90"
     G4double randVal = G4UniformRand();
     G4int Z, A;
     // if (randVal < 0.5) {
-    Z = 55;
-    A = 137;
+    Z = 19;
+    A = 40;
     // } else {
     //   Z = 38;
     //   A = 90;
