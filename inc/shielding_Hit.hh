@@ -13,31 +13,34 @@ public:
   void Set(double edep, int copynum, int branchID, int parentBranch,
            double depTime, double decayTime, double origDecayTime,
            G4String parent, G4String branch);
-  int GetHitBranchID();
-  G4String GetHitBranchName();
-  int GetHitParentBranchID();
-  double GetDecayTime();
-  double GetOrigDecayTime();
-  G4String GetDecayParticle();
+  int GetHitBranchID() const;
+  G4String GetHitBranchName() const;
+  int GetHitParentBranchID() const;
+  double GetDecayTime() const;
+  double GetOrigDecayTime() const;
+  G4String GetDecayParticle() const;
   // #endif
   virtual ~shielding_Hit();
   void Print();
-  int GetHitCopyNum();
-  bool isHitPrimary();
-  double GetHitTime();
-  double GetHitEDep();
-  G4ThreeVector GetHitLocation();
-  double GetHitLocationX();
-  double GetHitLocationY();
-  double GetHitLocationZ();
-  G4String GetParticleName();
-  G4String GetDepositionProcess();
+  int GetHitCopyNum() const;
+  bool isHitPrimary() const;
+  double GetHitTime() const;
+  double GetGlobalTime() const;
+  void SetGlobalTime(double time);
+  double GetHitEDep() const;
+  G4ThreeVector GetHitLocation() const;
+  double GetHitLocationX() const;
+  double GetHitLocationY() const;
+  double GetHitLocationZ() const;
+  G4String GetParticleName() const;
+  G4String GetDepositionProcess() const;
 
 private:
   double fEdep;
   G4ThreeVector fLocation;
   int fCopyNum;
   double fTime;
+  double fGlobalTime;
   G4int fparent;
   G4String fparticle;
   G4String fprocess;

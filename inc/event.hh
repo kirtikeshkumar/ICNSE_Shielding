@@ -26,6 +26,7 @@ public:
 private:
   MyRunAction *fRun;
   G4int evID;
+  G4int fNaIHitCollectionId = -1;
 };
 
 #endif

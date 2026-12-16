@@ -28,8 +28,6 @@ MyDetectorConstruction::MyDetectorConstruction() {
   // fMessenger->DeclareProperty("Configuration", ConfigNum, "Configuration of
   // Detectors");
 
-  sdManager = G4SDManager::GetSDMpointer();
-
   xWorld = 10. * m;
   yWorld = 10. * m;
   zWorld = 10. * m;
@@ -377,7 +375,7 @@ void MyDetectorConstruction::ConstructSDandField() {
   MySensitiveDetector *sensDet = new MySensitiveDetector("SensitiveDetector");
   //   G4cout << "G4WT" << G4Threading::G4GetThreadId()
   //          << " > SD created: " << sensDet << G4endl;
-  sdManager->AddNewDetector(sensDet);
+  G4SDManager::GetSDMpointer()->AddNewDetector(sensDet);
   logicNaI->SetSensitiveDetector(sensDet);
   //   G4cout << "G4WT" << G4Threading::G4GetThreadId()
   //          << " > SD attached to logicNaI" << G4endl;

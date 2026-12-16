@@ -13,14 +13,8 @@ MyActionInitialization::~MyActionInitialization() {}
 
 void MyActionInitialization::Build() const
 {
-#ifdef SETUP_DECAY
   MyPrimaryGenerator *generator = new MyPrimaryGenerator(fDetector);
   SetUserAction(generator);
-#else
-  MyPrimaryGenerator *generator = new MyPrimaryGenerator();
-  SetUserAction(generator);
-#endif
-  // MyRunAction *runAction = new MyRunAction(generator);
   MyRunAction *runAction = new MyRunAction();
   SetUserAction(runAction);
 

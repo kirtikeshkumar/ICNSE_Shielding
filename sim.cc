@@ -58,11 +58,7 @@ int main(int argc, char **argv) {
   physicsList->RegisterPhysics(new G4RadioactiveDecayPhysics);
   runManager->SetUserInitialization(physicsList);
 // runManager->SetUserInitialization(new MyPhysicsList());
-#ifdef SETUP_DECAY
   runManager->SetUserInitialization(new MyActionInitialization(detector));
-#else
-  runManager->SetUserInitialization(new MyActionInitialization());
-#endif
 
   // creating an instance of the UI Executive and Vis Manager for UI and
   // visualization of our world

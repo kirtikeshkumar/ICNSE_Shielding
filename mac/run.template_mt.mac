@@ -1,3 +1,4 @@
+# Configure with -DUSE_MT=ON and a multithreaded Geant4 installation.
 /run/numberOfThreads NUMOFTHREADS
 /run/initialize
 /gun/particle PARTICLE

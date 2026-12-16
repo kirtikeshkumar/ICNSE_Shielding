@@ -2,7 +2,8 @@
 #include <G4String.hh>
 #include <iostream>
 shielding_Hit::shielding_Hit()
-    : fEdep(0.), fLocation(G4ThreeVector(0., 0., 0.)), fCopyNum(0), fTime(0) {}
+    : fEdep(0.), fLocation(G4ThreeVector(0., 0., 0.)), fCopyNum(0), fTime(0),
+      fGlobalTime(0) {}
 
 shielding_Hit::~shielding_Hit() {}
 
@@ -24,16 +25,18 @@ void shielding_Hit::Print() {
             << fTime << std::endl;
 }
 
-int shielding_Hit::GetHitCopyNum() { return fCopyNum; }
-bool shielding_Hit::isHitPrimary() { return (fparent == 0); }
-double shielding_Hit::GetHitTime() { return fTime; }
-double shielding_Hit::GetHitEDep() { return fEdep; }
-G4ThreeVector shielding_Hit::GetHitLocation() { return fLocation; }
-double shielding_Hit::GetHitLocationX() { return fLocation.x(); }
-double shielding_Hit::GetHitLocationY() { return fLocation.y(); }
-double shielding_Hit::GetHitLocationZ() { return fLocation.z(); }
-G4String shielding_Hit::GetParticleName() { return fparticle; }
-G4String shielding_Hit::GetDepositionProcess() { return fprocess; }
+int shielding_Hit::GetHitCopyNum() const { return fCopyNum; }
+bool shielding_Hit::isHitPrimary() const { return (fparent == 0); }
+double shielding_Hit::GetHitTime() const { return fTime; }
+double shielding_Hit::GetGlobalTime() const { return fGlobalTime; }
+void shielding_Hit::SetGlobalTime(double time) { fGlobalTime = time; }
+double shielding_Hit::GetHitEDep() const { return fEdep; }
+G4ThreeVector shielding_Hit::GetHitLocation() const { return fLocation; }
+double shielding_Hit::GetHitLocationX() const { return fLocation.x(); }
+double shielding_Hit::GetHitLocationY() const { return fLocation.y(); }
+double shielding_Hit::GetHitLocationZ() const { return fLocation.z(); }
+G4String shielding_Hit::GetParticleName() const { return fparticle; }
+G4String shielding_Hit::GetDepositionProcess() const { return fprocess; }
 
 // #ifdef SETUP_DECAY
 void shielding_Hit::Set(double edep, int copynum, int branchID,
@@ -51,10 +54,10 @@ void shielding_Hit::Set(double edep, int copynum, int branchID,
   fBranch = branch;
 }
 
-int shielding_Hit::GetHitBranchID() { return fBranchID; }
-G4String shielding_Hit::GetHitBranchName() { return fBranch; }
-int shielding_Hit::GetHitParentBranchID() { return fParentBranchID; }
-double shielding_Hit::GetDecayTime() { return fDecayTime; }
-double shielding_Hit::GetOrigDecayTime() { return forigDecayTime; }
-G4String shielding_Hit::GetDecayParticle() { return fDecayParent; }
+int shielding_Hit::GetHitBranchID() const { return fBranchID; }
+G4String shielding_Hit::GetHitBranchName() const { return fBranch; }
+int shielding_Hit::GetHitParentBranchID() const { return fParentBranchID; }
+double shielding_Hit::GetDecayTime() const { return fDecayTime; }
+double shielding_Hit::GetOrigDecayTime() const { return forigDecayTime; }
+G4String shielding_Hit::GetDecayParticle() const { return fDecayParent; }
 // #endif

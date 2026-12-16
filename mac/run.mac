@@ -1,5 +1,26 @@
-/run/numberOfThreads 10
 /run/initialize
+/generator/type gun
+# Other sources:
+# CRY muons originate uniformly on a 52 x 72 cm plane at z=33 cm.
+# /generator/type cry
+# /generator/cryInputFile cry_input.txt
+# /generator/type decay
+# /generator/decaySource lead
+#   decaySource options: lead, naiK40, puck
+# /generator/decaySource naiK40
+# /generator/decaySource puck
+# The puck source defaults to the origin with a 1 cm radius and 0.5 cm
+# half-height; the isotope defaults to Co-60 (Z=27, A=60).
+# /generator/puckZ 27
+# /generator/puckA 60
+# /generator/type externalGamma
+# /generator/spectrumFile ../dat/gamma_spectrum.dat
+# Gamma spectrum rows: energy_keV weight (one pair per line).
+# Resolution rows: energy_keV sigma_keV. The file is fitted to
+# sigma^2 = a^2 + b*E(MeV) + c*E(MeV)^2 before event smearing.
+# Default coefficients: a=0.5 keV, b=100 keV^2/MeV, c=700 keV^2/MeV^2.
+# /analysis/resolutionFile ../dat/resolution.dat
+# /analysis/useResolution true
 /gun/particle gamma
 /gun/energy 1000 keV
 /run/beamOn 100000
