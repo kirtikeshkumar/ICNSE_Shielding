@@ -1,13 +1,9 @@
-/*In this file we define the particle that we want to generate from the primary
- * generator*/
-
-/*Including the generator header file with all the required classes and
- * functions*/
 #include "generator.hh"
 
 /*Constructor and destruction function of the primary generator which creates a
  * new instance of the particle gun and deletes the particle gun respectively.*/
-MyPrimaryGenerator::MyPrimaryGenerator() {
+MyPrimaryGenerator::MyPrimaryGenerator()
+{
 #ifdef USE_CRY
   fMessenger = new G4GenericMessenger(this, "/CRY/", "Cosmic Ray Generator");
   fMessenger->DeclareProperty("inputFile", cryInputFile, "CRY Input File");
@@ -27,38 +23,39 @@ MyPrimaryGenerator::MyPrimaryGenerator() {
 }
 
 MyPrimaryGenerator::MyPrimaryGenerator(MyDetectorConstruction *det)
-    : fDetector(det) {
+    : fDetector(det)
+{
 #ifdef USE_CRY
-  fMessenger = new G4GenericMessenger(this, "/CRY/", "Cosmic Ray Generator");
-  fMessenger->DeclareProperty("inputFile", cryInputFile, "CRY Input File");
+  fMessenger->DeclareMethod("cryInputFile",
+                            &MyPrimaryGenerator::SetCryInputFile,
+                            "CRY setup file.");
 #endif
-  fParticleGun = new G4ParticleGun(1);
-  G4ParticleTable *particleTable = G4ParticleTable::GetParticleTable();
-  G4ParticleDefinition *particle = particleTable->FindParticle("geantino");
-  std::cout << "Particle is: " << particle->GetParticleName() << std::endl;
 }
 
 MyPrimaryGenerator::~MyPrimaryGenerator() {
   delete fParticleGun;
+  delete fMessenger;
 #ifdef USE_CRY
   delete cryGen;
-  delete inputFileCmd;
 #endif
 }
 
-G4String MyPrimaryGenerator::GetParticleName() {
+G4String MyPrimaryGenerator::GetParticleName()
+{
   return fParticleGun->GetParticleDefinition()
              ? fParticleGun->GetParticleDefinition()->GetParticleName()
              : "Unknown";
 }
 
 #ifdef USE_CRY
-void MyPrimaryGenerator::LoadCRY() {
+void MyPrimaryGenerator::LoadCRY()
+{
   if (cryGen)
     delete cryGen;
 
   std::ifstream infile(cryInputFile);
-  if (!infile) {
+  if (!infile)
+  {
     G4Exception("MyPrimaryGenerator::LoadCRY", "CRY001", FatalException,
                 ("Cannot open CRY input file: " + cryInputFile).c_str());
   }
@@ -66,27 +63,44 @@ void MyPrimaryGenerator::LoadCRY() {
   std::string setupLine;
   std::string setupString;
 
-  while (std::getline(infile, setupLine)) {
+  while (std::getline(infile, setupLine))
+  {
     if (setupLine.empty())
       continue; // skip blank lines
     if (setupLine[0] == '#')
-      continue; // optional: skip comments
+      continue;                                                 // optional: skip comments
     setupLine.erase(setupLine.find_last_not_of(" \r\n\t") + 1); // trim right
-    setupString += setupLine + " "; // preserve line structure
+    setupString += setupLine + " ";                             // preserve line structure
   }
-  auto crySetup = new CRYSetup(setupString, CRY_DATA_PATH);
+  auto *crySetup = new CRYSetup(setup, CRY_DATA_PATH);
+  crySetup->setRandomFunction(&CRYRandom);
   cryGen = new CRYGenerator(crySetup);
+  fLoadedCryInputFile = cryInputFile;
 }
 #endif
 
-void MyPrimaryGenerator::BoxSource(G4double halfLength) {
+G4String MyPrimaryGenerator::GetParticleName()
+{
+  auto *particle = fParticleGun->GetParticleDefinition();
+  return particle ? particle->GetParticleName() : "Unknown";
+}
+
+G4String MyPrimaryGenerator::GetSelectedGeneratorName()
+{
+  std::lock_guard<std::mutex> lock(gGeneratorSettingsMutex);
+  return gSelectedGeneratorName;
+}
+
+void MyPrimaryGenerator::BoxSource(G4double halfLength)
+{
   // Choose random face: 0=+X, 1=-X, 2=+Y, 3=-Y, 4=+Z, 5=-Z
   G4int face = static_cast<G4int>(G4UniformRand() * 6);
   // std::cout << "face: " << face << std::endl;
 
   G4double u = (2 * G4UniformRand() - 1) * halfLength;
   G4double v = (2 * G4UniformRand() - 1) * halfLength;
-  switch (face) {
+  switch (face)
+  {
   case 0: // +X face → inward = -x
     position.set(halfLength, u, v);
     direction.set(-1., (2 * G4UniformRand() - 1), (2 * G4UniformRand() - 1));
@@ -117,7 +131,8 @@ void MyPrimaryGenerator::BoxSource(G4double halfLength) {
 
 void MyPrimaryGenerator::CylinderVolumeSource(G4ThreeVector loc,
                                               G4double halfHt, G4double radius,
-                                              G4ThreeVector axis) {
+                                              G4ThreeVector axis)
+{
   G4double r = radius * std::sqrt(G4UniformRand());
   G4double phi = 2.0 * CLHEP::pi * G4UniformRand();
   G4double z = (2.0 * G4UniformRand() - 1.0) * halfHt;
@@ -135,18 +150,19 @@ void MyPrimaryGenerator::CylinderVolumeSource(G4ThreeVector loc,
 
 /*In this function we define which particle we need from our particle gun and
  * define its properties.*/
-void MyPrimaryGenerator::GeneratePrimaries(G4Event *anEvent) {
-// G4ParticleDefinition *particle = fParticleGun->GetParticleDefinition();
+void MyPrimaryGenerator::GeneratePrimaries(G4Event *anEvent)
+{
+  // G4ParticleDefinition *particle = fParticleGun->GetParticleDefinition();
 
-/*Defining the position and momentum of the particle using G4ThreeVector to
- * define and SetParticle function to define the properties*/
-// G4ThreeVector position(0., 25. * cm, 0.);
-// G4ThreeVector direction(0., -1., 0.);
-#if !defined(USE_CRY) and !defined(SETUP_DECAY)
-  BoxSource(75. * cm);
-  fParticleGun->SetParticlePosition(position);
-  fParticleGun->SetParticleMomentumDirection(direction);
-#endif
+  /*Defining the position and momentum of the particle using G4ThreeVector to
+   * define and SetParticle function to define the properties*/
+  // G4ThreeVector position(0., 25. * cm, 0.);
+  // G4ThreeVector direction(0., -1., 0.);
+  // #ifndef USE_CRY
+  //   BoxSource(75. * cm);
+  //   fParticleGun->SetParticlePosition(position);
+  //   fParticleGun->SetParticleMomentumDirection(direction);
+  // #endif
   // fParticleGun->SetParticleMomentum(0.0*MeV);
   // fParticleGun->SetParticleEnergy(1.0 * MeV);
   // fParticleGun->SetParticleDefinition(particle);
@@ -156,7 +172,8 @@ void MyPrimaryGenerator::GeneratePrimaries(G4Event *anEvent) {
   fDetector->GetNaIVolumes();
   std::vector<G4VPhysicalVolume *> NaIPhysical = fDetector->GetNaIPhysical();
 
-  if (NaIPhysical.empty()) {
+  if (NaIPhysical.empty())
+  {
     G4cerr << "NaI volumes empty." << G4endl;
     return;
   }
@@ -165,7 +182,8 @@ void MyPrimaryGenerator::GeneratePrimaries(G4Event *anEvent) {
   std::vector<G4double> volCumulative;
   std::vector<G4ThreeVector> locations;
   G4double radius, halfHt;
-  for (int ij = 0; ij < NaIPhysical.size(); ij++) {
+  for (int ij = 0; ij < NaIPhysical.size(); ij++)
+  {
     G4Tubs *solid =
         dynamic_cast<G4Tubs *>(NaIPhysical[ij]->GetLogicalVolume()->GetSolid());
     radius = solid->GetOuterRadius();
@@ -177,8 +195,10 @@ void MyPrimaryGenerator::GeneratePrimaries(G4Event *anEvent) {
 
   G4double randVolume = G4UniformRand() * vol;
   double chosenIndex = -1;
-  for (int ij = 0; ij < volCumulative.size(); ij++) {
-    if (randVolume < volCumulative[ij]) {
+  for (int ij = 0; ij < volCumulative.size(); ij++)
+  {
+    if (randVolume < volCumulative[ij])
+    {
       chosenIndex = ij;
       break;
     }
@@ -194,23 +214,14 @@ void MyPrimaryGenerator::GeneratePrimaries(G4Event *anEvent) {
   G4ParticleDefinition *particle = fParticleGun->GetParticleDefinition();
 
   if (particle == G4Geantino::Geantino() ||
-<<<<<<< HEAD
-      particle->GetParticleName() == "Na22") {
-=======
       particle->GetParticleName() == "K40")
   {
->>>>>>> c5920a9ea5ea1b4a5838c9b11476cfb1acf0a969
     // ||particle->GetParticleName() == "Sr90"
     G4double randVal = G4UniformRand();
     G4int Z, A;
     // if (randVal < 0.5) {
-<<<<<<< HEAD
-    Z = 11;
-    A = 22;
-=======
     Z = 19;
     A = 40;
->>>>>>> c5920a9ea5ea1b4a5838c9b11476cfb1acf0a969
     // } else {
     //   Z = 38;
     //   A = 90;
@@ -235,58 +246,138 @@ void MyPrimaryGenerator::GeneratePrimaries(G4Event *anEvent) {
 #endif
 
 #ifdef USE_CRY
-  if (!cryGen && !cryInputFile.empty()) {
+  if (!cryGen && !cryInputFile.empty())
+  {
     LoadCRY();
   }
 
-  if (!cryGen) {
+  if (!cryGen)
+  {
     G4Exception("MyPrimaryGenerator", "CRY002", FatalException,
                 "CRY generator not initialized. Use /CRY/inputFile.");
   }
 
   cryGen->genEvent(&cryParticles);
   G4AnalysisManager *man = G4AnalysisManager::Instance();
-  for (auto p : cryParticles) {
+  for (auto p : cryParticles)
+  {
     G4ParticleTable *particleTable = G4ParticleTable::GetParticleTable();
     G4ParticleDefinition *def = particleTable->FindParticle(p->PDGid());
     if (!def)
       continue;
+    cumulative += weight;
+    points.emplace_back(energyKeV * keV, cumulative);
+  }
+  if (points.empty() || cumulative <= 0.)
+  {
+    G4Exception("MyPrimaryGenerator::LoadSpectrum", "Spectrum004",
+                FatalException,
+                "Gamma spectrum has no positive sampling weights.");
+  }
+  fSpectrum = std::move(points);
+  fLoadedSpectrumFile = fSpectrumFile;
+}
 
-    fParticleGun->SetParticleDefinition(def);
-    fParticleGun->SetParticlePosition(G4ThreeVector(p->x(), p->y(), 1.) * m);
-    // std::cout << "Particle Position: " << p->x() << " " << p->y() <<
-    // std::endl;
-    fParticleGun->SetParticleMomentumDirection(
-        G4ThreeVector(p->u(), p->v(), p->w()));
-    // std::cout << "Particle Momentum: " << p->u() << " " << p->v() << " "
-    //           << p->w() << std::endl;
-    fParticleGun->SetParticleEnergy(p->ke() * MeV);
-    // std::cout << "Particle Energy: " << p->ke() << std::endl;
-    fParticleGun->GeneratePrimaryVertex(anEvent);
-    man->FillNtupleIColumn(2, 0, anEvent->GetEventID());
-    man->FillNtupleSColumn(2, 1, def->GetParticleName());
-    man->FillNtupleDColumn(2, 2, fParticleGun->GetParticleEnergy());
-    man->FillNtupleDColumn(
-        2, 3,
-        G4ThreeVector(p->u(), p->v(), p->w()).angle(G4ThreeVector(0, 0, 1)) *
-            (180.0 / CLHEP::pi));
-    man->AddNtupleRow(2);
-    // std::cout
-    //     << def->GetParticleName() << " : " <<
-    //     fParticleGun->GetParticleEnergy()
-    //     << " : "
-    //     << G4ThreeVector(p->u(), p->v(), p->w()).angle(G4ThreeVector(0, 0,
-    //     1))
-    //     << " : " << anEvent->GetEventID() << std::endl;
+void MyPrimaryGenerator::GenerateExternalGamma(G4Event *event)
+{
+  if (fSpectrum.empty())
+    LoadSpectrum();
+
+  const G4double totalWeight = fSpectrum.back().second;
+  const G4double sample = G4UniformRand() * totalWeight;
+  const auto point = std::lower_bound(
+      fSpectrum.begin(), fSpectrum.end(), sample,
+      [](const auto &entry, G4double value) { return entry.second < value; });
+  auto *gamma = G4ParticleTable::GetParticleTable()->FindParticle("gamma");
+  fParticleGun->SetParticleDefinition(gamma);
+  fParticleGun->SetParticleEnergy(point->first);
+  BoxSource(G4ThreeVector(26. * cm, 36. * cm, 33. * cm));
+  fParticleGun->SetParticlePosition(position);
+  fParticleGun->SetParticleMomentumDirection(direction);
+  fParticleGun->GeneratePrimaryVertex(event);
+}
+
+void MyPrimaryGenerator::GeneratePrimaries(G4Event *event)
+{
+  {
+    std::lock_guard<std::mutex> lock(gGeneratorSettingsMutex);
+    fGeneratorType = gGeneratorSettings.type;
+    fDecaySource = gGeneratorSettings.decaySource;
+    fSpectrumFile = gGeneratorSettings.spectrumFile;
+    fPuckPosition = gGeneratorSettings.puckPosition;
+    fPuckRadius = gGeneratorSettings.puckRadius;
+    fPuckHalfHeight = gGeneratorSettings.puckHalfHeight;
+    fPuckZ = gGeneratorSettings.puckZ;
+    fPuckA = gGeneratorSettings.puckA;
+#ifdef USE_CRY
+    cryInputFile = gGeneratorSettings.cryInputFile;
+#endif
+  }
+  if (fSpectrumFile != fLoadedSpectrumFile)
+    fSpectrum.clear();
+
+  if (fGeneratorType == "decay")
+  {
+    GenerateDecaySource(event);
+    return;
+  }
+  if (fGeneratorType == "externalgamma")
+  {
+    GenerateExternalGamma(event);
+    return;
+  }
+  if (fGeneratorType == "cry")
+  {
+#ifdef USE_CRY
+    if (cryInputFile != fLoadedCryInputFile)
+    {
+      delete cryGen;
+      cryGen = nullptr;
+    }
+    if (!cryGen)
+    {
+      if (cryInputFile.empty())
+      {
+        G4Exception("MyPrimaryGenerator::GeneratePrimaries", "CRY002",
+                    FatalException,
+                    "Set /generator/cryInputFile before selecting CRY.");
+      }
+      LoadCRY();
+    }
+    for (auto *particle : cryParticles)
+      delete particle;
+    cryParticles.clear();
+    cryGen->genEvent(&cryParticles);
+    auto *table = G4ParticleTable::GetParticleTable();
+    for (auto *particle : cryParticles)
+    {
+      auto *definition = table->FindParticle(particle->PDGid());
+      if (!definition)
+      {
+        G4Exception("MyPrimaryGenerator::GeneratePrimaries", "CRY004",
+                    FatalException,
+                    "CRY generated a particle absent from the particle table.");
+      }
+      fParticleGun->SetParticleDefinition(definition);
+      fParticleGun->SetParticlePosition(
+          G4ThreeVector((2. * G4UniformRand() - 1.) * 26. * cm,
+                        (2. * G4UniformRand() - 1.) * 36. * cm,
+                        33. * cm));
+      fParticleGun->SetParticleMomentumDirection(
+          G4ThreeVector(particle->u(), particle->v(), particle->w()));
+      fParticleGun->SetParticleEnergy(particle->ke() * MeV);
+      fParticleGun->SetParticleTime(particle->t() * s);
+      fParticleGun->GeneratePrimaryVertex(event);
+      delete particle;
+    }
+    cryParticles.clear();
+    return;
+#else
+    G4Exception("MyPrimaryGenerator::GeneratePrimaries", "CRY003",
+                FatalException,
+                "CRY was not enabled when this executable was built.");
+#endif
   }
 
-  for (auto p : cryParticles)
-    delete p;
-  cryParticles.clear();
-#endif
-  /*Here we generate the particle*/
-#ifndef USE_CRY
-  fParticleGun->GeneratePrimaryVertex(anEvent);
-
-#endif
+  fParticleGun->GeneratePrimaryVertex(event);
 }

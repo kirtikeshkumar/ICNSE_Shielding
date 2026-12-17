@@ -1,4 +1,8 @@
 #include "event.hh"
+#include "G4HCofThisEvent.hh"
+#include "G4Exception.hh"
+#include "HitCollections.hh"
+#include "G4SDManager.hh"
 
 MyEventAction::MyEventAction(MyRunAction *run) : fRun(run) {}
 
@@ -55,6 +59,26 @@ void MyEventAction::GetPrimaryParticle(const G4Event *event) {
 }
 
 void MyEventAction::EndOfEventAction(const G4Event *anEvent) {
+  if (fNaIHitCollectionId < 0) {
+    fNaIHitCollectionId =
+        G4SDManager::GetSDMpointer()->GetCollectionID(
+            "SensitiveDetector/naiHitCollection");
+  }
+  if (fNaIHitCollectionId < 0) {
+    G4Exception("MyEventAction::EndOfEventAction", "Event001",
+                FatalException, "NaI hit collection was not registered.");
+  }
+  auto *hce = anEvent->GetHCofThisEvent();
+  auto *hits =
+      hce ? static_cast<const NaIHitCollection *>(
+                hce->GetHC(fNaIHitCollectionId))
+          : nullptr;
+  if (!hits) {
+    G4Exception("MyEventAction::EndOfEventAction", "Event002",
+                FatalException, "NaI hit collection is missing from event.");
+  }
+  fRun->RecordNaIEvent(evID, hits);
+
   if (evID % 10000 == 0) {
     std::cout << "Event: " << evID << std::endl;
   }

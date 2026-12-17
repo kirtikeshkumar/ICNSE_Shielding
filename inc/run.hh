@@ -2,10 +2,10 @@
 #define RUN_HH
 
 #include "G4Run.hh"
+#include "G4GenericMessenger.hh"
 #include "G4SDManager.hh"
 #include "G4UserRunAction.hh"
 #include "detector.hh"
-#include "generator.hh"
 
 #include "G4AnalysisManager.hh"
 // #include "g4root.hh"
@@ -13,13 +13,13 @@
 class MyRunAction : public G4UserRunAction {
 public:
   MyRunAction();
-  MyRunAction(MyPrimaryGenerator *gen);
   ~MyRunAction();
 
   virtual void BeginOfRunAction(const G4Run *);
   virtual void EndOfRunAction(const G4Run *);
   MySensitiveDetector *GetNaISD() { return naiSD; }
   MySensitiveDetector *GetGeSD() { return geSD; }
+  void RecordNaIEvent(G4int eventId, const NaIHitCollection *hits);
 
   /*void AddNumNeutron(G4int a){numneutron += a;}
   void AddNumGamma(G4int a){numgamma += a;}
@@ -34,9 +34,19 @@ private:
   //   numother;
 
   G4SDManager *sdManager = nullptr;
-  MyPrimaryGenerator *primGen;
   MySensitiveDetector *naiSD = nullptr;
   MySensitiveDetector *geSD = nullptr;
+  G4GenericMessenger *fMessenger = nullptr;
+  G4String fResolutionFile;
+  G4bool fUseResolution = true;
+  G4double fResolutionA = 0.5;
+  G4double fResolutionB = 100.0;
+  G4double fResolutionC = 700.0;
+  G4int fEventNtupleId = -1;
+  void SetResolutionFile(G4String fileName);
+  void SetUseResolution(G4bool useResolution);
+  void LoadResolution();
+  G4double ResolutionSigma(G4double energyKeV) const;
 };
 
 #endif

@@ -26,7 +26,7 @@ public:
   virtual void BuildForMaster() const;
 
 private:
-  MyDetectorConstruction *fDetector;
+  MyDetectorConstruction *fDetector = nullptr;
 };
 
 #endif

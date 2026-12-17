@@ -1,3 +1,4 @@
-/CRY/inputFile cry_input.txt
 /run/initialize
-/run/beamOn 10
+/generator/type cry
+/generator/cryInputFile cry_input.txt
+/run/beamOn 100000

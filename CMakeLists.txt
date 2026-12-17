@@ -5,7 +5,11 @@ project(Simulation)
 find_package(Geant4 REQUIRED ui_all vis_all)
 #find_package(Geant4 REQUIRED)
 
-option(USE_MT "Switch MT ON/OFF" OFF)
+option(USE_MT "Use the multithreaded Geant4 run manager" OFF)
+
+if(USE_MT AND NOT Geant4_multithreaded_FOUND)
+	message(FATAL_ERROR "USE_MT=ON requires a multithreaded Geant4 installation.")
+endif()
 
 
 if(USE_MT)
@@ -18,11 +22,6 @@ if(USE_CRY)
 	include_directories(${CRY_PATH}/src)
 	add_definitions(-DUSE_CRY)
 endif(USE_CRY)
-
-option(SETUP_DECAY "Radioactive decay in setup" ON)
-if(SETUP_DECAY)
-	add_definitions(-DSETUP_DECAY)
-endif(SETUP_DECAY)
 
 include(${Geant4_USE_FILE})
 include_directories(${PROJECT_SOURCE_DIR}/inc)

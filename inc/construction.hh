@@ -94,8 +94,6 @@ private:
 
   virtual void ConstructSDandField();
 
-  G4SDManager *sdManager;
-
   G4GenericMessenger *fMessenger;
 
   G4LogicalVolume *fScoringVolume;
