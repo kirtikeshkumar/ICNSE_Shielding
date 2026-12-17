@@ -1,3 +1,13 @@
+// generator.cc
+//
+// Primary generator (see generator.hh for the list of modes).
+//
+// Thread model: every worker thread owns a MyPrimaryGenerator. The
+// /generator/ commands are executed on each of them; the setters store the
+// value in the object and in gGeneratorSettings (guarded by a mutex), and
+// GeneratePrimaries copies gGeneratorSettings back at the start of every
+// event. All threads therefore use the same, latest settings, and the
+// master's run action can read the generator name for the file name.
 #include "generator.hh"
 
 #include "G4Exception.hh"
@@ -17,9 +27,12 @@
 
 namespace
 {
+// Name of the selected generator, used in the output file name.
 G4String gSelectedGeneratorName = "ParticleGun";
+// Guards gSelectedGeneratorName and gGeneratorSettings.
 std::mutex gGeneratorSettingsMutex;
 
+// Generator settings shared by all threads (same defaults as the members).
 struct GeneratorSettings
 {
   G4String type = "gun";
@@ -35,11 +48,14 @@ struct GeneratorSettings
 
 GeneratorSettings gGeneratorSettings;
 
+// Random-number function handed to CRY, so that CRY uses Geant4's engine
+// and its seeds.
 double CRYRandom()
 {
   return G4UniformRand();
 }
 
+// Lower-case copy of value, for case-insensitive command arguments.
 G4String LowerCase(G4String value)
 {
   std::transform(value.begin(), value.end(), value.begin(),
@@ -47,6 +63,8 @@ G4String LowerCase(G4String value)
   return value;
 }
 
+// Maps (type, decaySource) to the name used in the output file name.
+// Caller must hold gGeneratorSettingsMutex.
 void UpdateSelectedGeneratorName(const G4String &type,
                                  const G4String &decaySource)
 {
@@ -68,8 +86,11 @@ void UpdateSelectedGeneratorName(const G4String &type,
 }
 } // namespace
 
+// Generator without a detector; the decay modes then fail.
 MyPrimaryGenerator::MyPrimaryGenerator() : MyPrimaryGenerator(nullptr) {}
 
+// Creates a one-particle gun (1 MeV gamma; /gun/ commands can change it)
+// and declares the /generator/ commands.
 MyPrimaryGenerator::MyPrimaryGenerator(MyDetectorConstruction *det)
     : fDetector(det), fParticleGun(new G4ParticleGun(1)),
       fMessenger(new G4GenericMessenger(this, "/generator/",
@@ -106,6 +127,7 @@ MyPrimaryGenerator::MyPrimaryGenerator(MyDetectorConstruction *det)
 #endif
 }
 
+// Deletes the gun, the messenger and the CRY generator.
 MyPrimaryGenerator::~MyPrimaryGenerator()
 {
   delete fParticleGun;
@@ -115,6 +137,8 @@ MyPrimaryGenerator::~MyPrimaryGenerator()
 #endif
 }
 
+// /generator/type: gun, cry, decay or externalGamma (case-insensitive).
+// Anything else is a fatal error.
 void MyPrimaryGenerator::SetGeneratorType(G4String type)
 {
   const G4String selected = LowerCase(type);
@@ -132,6 +156,7 @@ void MyPrimaryGenerator::SetGeneratorType(G4String type)
                               gGeneratorSettings.decaySource);
 }
 
+// /generator/decaySource: lead, naiK40 or puck (case-insensitive).
 void MyPrimaryGenerator::SetDecaySource(G4String source)
 {
   const G4String selected = LowerCase(source);
@@ -148,6 +173,7 @@ void MyPrimaryGenerator::SetDecaySource(G4String source)
                               gGeneratorSettings.decaySource);
 }
 
+// /generator/puckPosition: centre of the puck (x y z, in mm).
 void MyPrimaryGenerator::SetPuckPosition(G4ThreeVector sourcePosition)
 {
   std::lock_guard<std::mutex> lock(gGeneratorSettingsMutex);
@@ -155,6 +181,7 @@ void MyPrimaryGenerator::SetPuckPosition(G4ThreeVector sourcePosition)
   gGeneratorSettings.puckPosition = sourcePosition;
 }
 
+// /generator/puckZ: atomic number of the puck isotope (> 0).
 void MyPrimaryGenerator::SetPuckZ(G4int atomicNumber)
 {
   if (atomicNumber <= 0)
@@ -167,6 +194,7 @@ void MyPrimaryGenerator::SetPuckZ(G4int atomicNumber)
   gGeneratorSettings.puckZ = atomicNumber;
 }
 
+// /generator/puckA: mass number of the puck isotope (> 0).
 void MyPrimaryGenerator::SetPuckA(G4int massNumber)
 {
   if (massNumber <= 0)
@@ -179,6 +207,7 @@ void MyPrimaryGenerator::SetPuckA(G4int massNumber)
   gGeneratorSettings.puckA = massNumber;
 }
 
+// /generator/puckRadius: puck radius (> 0, default unit cm).
 void MyPrimaryGenerator::SetPuckRadius(G4double radius)
 {
   if (radius <= 0.)
@@ -191,6 +220,7 @@ void MyPrimaryGenerator::SetPuckRadius(G4double radius)
   gGeneratorSettings.puckRadius = radius;
 }
 
+// /generator/puckHalfHeight: puck half-height (> 0, default unit cm).
 void MyPrimaryGenerator::SetPuckHalfHeight(G4double halfHeight)
 {
   if (halfHeight <= 0.)
@@ -204,6 +234,8 @@ void MyPrimaryGenerator::SetPuckHalfHeight(G4double halfHeight)
   gGeneratorSettings.puckHalfHeight = halfHeight;
 }
 
+// /generator/spectrumFile: gamma spectrum for externalGamma. Clears the
+// loaded spectrum so the file is read on the next event.
 void MyPrimaryGenerator::SetSpectrumFile(G4String fileName)
 {
   std::lock_guard<std::mutex> lock(gGeneratorSettingsMutex);
@@ -214,6 +246,8 @@ void MyPrimaryGenerator::SetSpectrumFile(G4String fileName)
 }
 
 #ifdef USE_CRY
+// /generator/cryInputFile: CRY setup file. Deletes the current CRY
+// generator so it is rebuilt from the new file on the next event.
 void MyPrimaryGenerator::SetCryInputFile(G4String fileName)
 {
   std::lock_guard<std::mutex> lock(gGeneratorSettingsMutex);
@@ -224,6 +258,9 @@ void MyPrimaryGenerator::SetCryInputFile(G4String fileName)
   fLoadedCryInputFile.clear();
 }
 
+// Reads cryInputFile (one CRY keyword and value per line; blank lines and
+// lines starting with # are skipped), joins it into one setup string and
+// creates the CRY generator with the data in CRY_DATA_PATH.
 void MyPrimaryGenerator::LoadCRY()
 {
   std::ifstream input(cryInputFile);
@@ -250,23 +287,32 @@ void MyPrimaryGenerator::LoadCRY()
 }
 #endif
 
+// Particle currently set on the gun, or "Unknown".
 G4String MyPrimaryGenerator::GetParticleName()
 {
   auto *particle = fParticleGun->GetParticleDefinition();
   return particle ? particle->GetParticleName() : "Unknown";
 }
 
+// Thread-safe read of the generator name (used by MyRunAction).
 G4String MyPrimaryGenerator::GetSelectedGeneratorName()
 {
   std::lock_guard<std::mutex> lock(gGeneratorSettingsMutex);
   return gSelectedGeneratorName;
 }
 
+// Cube version of BoxSource.
 void MyPrimaryGenerator::BoxSource(G4double halfLength)
 {
   BoxSource(G4ThreeVector(halfLength, halfLength, halfLength));
 }
 
+// Particle entering a box: picks a face with probability proportional to
+// its area, a uniform point on it, and a direction with cos(theta) to the
+// inward normal drawn uniformly in [0, 1), i.e. isotropic over the inward
+// hemisphere. (An isotropic external field crossing the surface would
+// instead need cos(theta) = sqrt(u).) Sets the members position and
+// direction.
 void MyPrimaryGenerator::BoxSource(const G4ThreeVector &halfSize)
 {
   const G4double areas[3] = {4. * halfSize.y() * halfSize.z(),
@@ -313,6 +359,9 @@ void MyPrimaryGenerator::BoxSource(const G4ThreeVector &halfSize)
                   .unit();
 }
 
+// Uniform point inside a cylinder centred at loc: r = R*sqrt(u) gives a
+// uniform density over the disc. axis selects the cylinder axis (x, y or
+// z; any other vector is treated as z). Sets the member position.
 void MyPrimaryGenerator::CylinderVolumeSource(G4ThreeVector loc,
                                               G4double halfHt,
                                               G4double radius,
@@ -331,6 +380,10 @@ void MyPrimaryGenerator::CylinderVolumeSource(G4ThreeVector loc,
   position = loc + local;
 }
 
+// Uniform point inside material "Pb": draws points in the box |x| < 25,
+// |y| < 35, |z| < 22.5 cm (the lead pit) and keeps the first whose volume
+// is made of Pb. The lead lid lies outside this box and is never sampled.
+// Fatal error after 100000 failed tries.
 G4ThreeVector MyPrimaryGenerator::SampleLeadPosition() const
 {
   auto *navigator =
@@ -351,6 +404,7 @@ G4ThreeVector MyPrimaryGenerator::SampleLeadPosition() const
   return {};
 }
 
+// Ground-state ion (excitation 0) of the given Z and A; fatal if missing.
 G4ParticleDefinition *MyPrimaryGenerator::GetIon(G4int atomicNumber,
                                                   G4int massNumber) const
 {
@@ -363,6 +417,11 @@ G4ParticleDefinition *MyPrimaryGenerator::GetIon(G4int atomicNumber,
   return ion;
 }
 
+// One radioactive ion at rest, left to decay by the radioactive-decay
+// physics:
+//   lead   : Pb-210, uniform in the lead pit
+//   naik40 : K-40, uniform in a randomly chosen NaI crystal
+//   puck   : (puckZ, puckA), uniform in the puck cylinder
 void MyPrimaryGenerator::GenerateDecaySource(G4Event *event)
 {
   if (!fDetector)
@@ -405,6 +464,7 @@ void MyPrimaryGenerator::GenerateDecaySource(G4Event *event)
     CylinderVolumeSource(fPuckPosition, fPuckHalfHeight, fPuckRadius);
   }
 
+  // Neutral ion with zero kinetic energy; the direction is irrelevant.
   fParticleGun->SetParticleDefinition(ion);
   fParticleGun->SetParticleCharge(0. * eplus);
   fParticleGun->SetParticleEnergy(0. * keV);
@@ -413,6 +473,10 @@ void MyPrimaryGenerator::GenerateDecaySource(G4Event *event)
   fParticleGun->GeneratePrimaryVertex(event);
 }
 
+// Reads fSpectrumFile: rows of "energy_keV weight" (blank lines and lines
+// starting with # are skipped; zero weights are dropped). Stores
+// (energy, cumulative weight) pairs in fSpectrum for inverse-CDF sampling.
+// Fatal error on a missing file, a malformed row or no positive weight.
 void MyPrimaryGenerator::LoadSpectrum()
 {
   if (fSpectrumFile.empty())
@@ -464,11 +528,15 @@ void MyPrimaryGenerator::LoadSpectrum()
   fLoadedSpectrumFile = fSpectrumFile;
 }
 
+// One gamma whose energy is drawn from the spectrum (only the listed
+// energies, no interpolation), starting on the surface of a 52 x 72 x 66 cm
+// box around the shield and pointing inward.
 void MyPrimaryGenerator::GenerateExternalGamma(G4Event *event)
 {
   if (fSpectrum.empty())
     LoadSpectrum();
 
+  // First entry whose cumulative weight reaches a uniform sample.
   const G4double totalWeight = fSpectrum.back().second;
   const G4double sample = G4UniformRand() * totalWeight;
   const auto point = std::lower_bound(
@@ -483,8 +551,11 @@ void MyPrimaryGenerator::GenerateExternalGamma(G4Event *event)
   fParticleGun->GeneratePrimaryVertex(event);
 }
 
+// Called once per event. Copies the shared settings, then dispatches to
+// the selected mode. Falls through to the plain particle gun for "gun".
 void MyPrimaryGenerator::GeneratePrimaries(G4Event *event)
 {
+  // Take this thread's copy of the shared settings.
   {
     std::lock_guard<std::mutex> lock(gGeneratorSettingsMutex);
     fGeneratorType = gGeneratorSettings.type;
@@ -499,6 +570,7 @@ void MyPrimaryGenerator::GeneratePrimaries(G4Event *event)
     cryInputFile = gGeneratorSettings.cryInputFile;
 #endif
   }
+  // Reload the spectrum if the file name changed.
   if (fSpectrumFile != fLoadedSpectrumFile)
     fSpectrum.clear();
 
@@ -512,6 +584,10 @@ void MyPrimaryGenerator::GeneratePrimaries(G4Event *event)
     GenerateExternalGamma(event);
     return;
   }
+  // CRY: one shower per event. Each CRY particle becomes a primary with
+  // CRY's type, direction, kinetic energy and time; its position is drawn
+  // uniformly on the plane z = 33 cm, |x| < 26 cm, |y| < 36 cm (above the
+  // lead lid). CRY's own x, y are not used.
   if (fGeneratorType == "cry")
   {
 #ifdef USE_CRY
@@ -530,6 +606,7 @@ void MyPrimaryGenerator::GeneratePrimaries(G4Event *event)
       }
       LoadCRY();
     }
+    // Free anything left from a previous event, then generate a shower.
     for (auto *particle : cryParticles)
       delete particle;
     cryParticles.clear();
@@ -565,5 +642,6 @@ void MyPrimaryGenerator::GeneratePrimaries(G4Event *event)
 #endif
   }
 
+  // "gun": fire the particle gun as configured by /gun/ commands.
   fParticleGun->GeneratePrimaryVertex(event);
 }

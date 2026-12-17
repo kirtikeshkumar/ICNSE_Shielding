@@ -1,8 +1,19 @@
+# ReadRoot.py
+#
+# PyROOT helpers to load the trees of a simulation output file into Python
+# lists, e.g.
+#     trees = read_file("output_100000_ParticleGun_20261217.root", "NaIEvent")
+#     n, index_to_name, name_to_index, rows = trees["NaIEvent"]
+#     energy = [row[name_to_index["EnergyDeposit_keV"]] for row in rows]
 import ROOT
 import numpy as np
 import matplotlib.pyplot as plt
 import code
 
+# Reads every entry of a TTree.
+# Returns (index -> branch name, branch name -> index, rows, number of
+# entries), where rows is a list with one list of branch values per entry.
+# Returns (None, 0) if tree is None.
 def read_tree(tree):
     # Check if the tree is successfully loaded
     if tree:
@@ -43,6 +54,10 @@ def read_tree(tree):
         return None, 0
 
 
+# Reads every TTree in the file fname.
+# Returns {tree name: (entries, index -> name, name -> index, rows)}.
+# Note: this function is replaced by the two-argument read_file below,
+# so it cannot be called once the module is loaded.
 def read_file(fname):
     # Open the file to read
     root_file = ROOT.TFile.Open(fname)
@@ -66,6 +81,9 @@ def read_file(fname):
 
     return fTrees
 
+# Reads only the tree named ftree from the file fname.
+# Returns {ftree: (entries, index -> name, name -> index, rows)}, or an
+# empty dict if the file has no such tree.
 def read_file(fname,ftree):
     # Open the file to read
     root_file = ROOT.TFile.Open(fname)

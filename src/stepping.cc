@@ -1,3 +1,7 @@
+// stepping.cc
+//
+// Stepping action. Not registered in MyActionInitialization::Build(); the
+// particle-counting code below is commented out and kept for reference.
 #include "stepping.hh"
 
 MySteppingAction::MySteppingAction(MyEventAction *eventAction) {
@@ -6,6 +10,8 @@ MySteppingAction::MySteppingAction(MyEventAction *eventAction) {
 
 MySteppingAction::~MySteppingAction() {}
 
+// Reads the event ID, copy number and particle name of each step. All the
+// code that used them (particle counters, debug prints) is commented out.
 void MySteppingAction::UserSteppingAction(const G4Step *step) {
   G4int evID = fEventAction->GetEvID();
 

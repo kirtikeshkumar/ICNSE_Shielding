@@ -1,3 +1,6 @@
+// event.cc
+//
+// Event action (see event.hh).
 #include "event.hh"
 #include "G4HCofThisEvent.hh"
 #include "G4Exception.hh"
@@ -8,12 +11,15 @@ MyEventAction::MyEventAction(MyRunAction *run) : fRun(run) {}
 
 MyEventAction::~MyEventAction() {}
 
+// Start of event: remember the event ID.
 void MyEventAction::BeginOfEventAction(const G4Event *anEvent) {
   evID = anEvent->GetEventID();
 
   GetPrimaryParticle(anEvent);
 }
 
+// Intended to record the primary particle (name, energy, zenith angle) of
+// CRY events. The code is commented out, so this does nothing.
 void MyEventAction::GetPrimaryParticle(const G4Event *event) {
 #ifdef USE_CRY
   // G4PrimaryVertex *vertex = event->GetPrimaryVertex();
@@ -58,7 +64,10 @@ void MyEventAction::GetPrimaryParticle(const G4Event *event) {
 #endif
 }
 
+// End of event: hand the NaI hits to the run action, which fills NaIEvent.
+// Runs after MySensitiveDetector::EndOfEvent (BranchColl, EventColl).
 void MyEventAction::EndOfEventAction(const G4Event *anEvent) {
+  // Look up the collection ID once per thread.
   if (fNaIHitCollectionId < 0) {
     fNaIHitCollectionId =
         G4SDManager::GetSDMpointer()->GetCollectionID(
@@ -79,6 +88,7 @@ void MyEventAction::EndOfEventAction(const G4Event *anEvent) {
   }
   fRun->RecordNaIEvent(evID, hits);
 
+  // Progress report.
   if (evID % 10000 == 0) {
     std::cout << "Event: " << evID << std::endl;
   }

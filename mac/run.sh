@@ -1,5 +1,11 @@
 #!/bin/bash
+# Energy scan for neutrons and gammas: for each particle and energy, fills
+# run.template.mac into run.mac, runs ./sim and merges the output with hadd
+# into ../outputs/Det_Eff/<particle>/.
+# Legacy: it expects output0_t*.root, but the simulation now writes
+# output_<N>_<generator>_<date>.root (one merged file in MT mode).
 
+# range START END STEP: prints START, START+STEP, ... up to END.
 range(){
      for x in $(seq "$1" "$3" "$2"); do
           echo "$x"

@@ -301,8 +301,10 @@ with these sources, otherwise Geant4 may skip long-lived decays.
 non-positive energies are fatal). Energies are drawn from the cumulative
 weights, so only the listed energies are produced (no interpolation). Each
 gamma starts on the surface of a 52 × 72 × 66 cm box centred on the origin
-(face chosen by area) and points inward with a cosine-weighted direction —
-an isotropic external flux onto the shield.
+(face chosen by area) and points inward, with cos θ to the inward normal
+drawn uniformly (isotropic over the inward hemisphere). Note that an
+isotropic external field crossing a surface has cos θ distributed as √u, so
+this source gives somewhat too many grazing angles for that case.
 
 ---
 

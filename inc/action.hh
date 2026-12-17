@@ -1,5 +1,6 @@
-/*This is the header file of action initialization, here we mention all the
- * functions and variables needed for action initialization.*/
+// action.hh
+//
+// Action initialization: creates the user actions for each thread.
 
 #ifndef ACTION_HH
 #define ACTION_HH
@@ -13,16 +14,21 @@
 #include "stepping.hh"
 #include "trackingAction.hh"
 
-// defining the ActionInitialization class with the constructor,destrector and a
-// build function to build the primary generator
+// Registers the primary generator, run, event and tracking actions.
+// In multithreaded mode Build() runs once per worker thread and
+// BuildForMaster() once on the master thread.
 class MyActionInitialization : public G4VUserActionInitialization
 {
 public:
   MyActionInitialization();
+  // det : detector construction, passed to the generator so it can sample
+  //       decay positions inside the NaI crystals.
   MyActionInitialization(MyDetectorConstruction *det);
   ~MyActionInitialization();
 
+  // Worker (or sequential) thread: generator, run, event, tracking actions.
   virtual void Build() const;
+  // Master thread (MT only): run action, which owns the merged output file.
   virtual void BuildForMaster() const;
 
 private:

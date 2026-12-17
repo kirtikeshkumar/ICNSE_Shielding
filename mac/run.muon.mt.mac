@@ -1,3 +1,5 @@
+# Cosmic muons from CRY with 5 threads (needs USE_MT and USE_CRY).
+# Thread count must be set before /run/initialize.
 /run/numberOfThreads 5
 /run/initialize
 /generator/type cry

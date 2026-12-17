@@ -1,12 +1,18 @@
+// shielding_Hit.cc
+//
+// Setters and getters of a single energy deposit (see shielding_Hit.hh).
 #include "shielding_Hit.hh"
 #include <G4String.hh>
 #include <iostream>
+
+// Zero energy, origin, copy 0, zero times.
 shielding_Hit::shielding_Hit()
     : fEdep(0.), fLocation(G4ThreeVector(0., 0., 0.)), fCopyNum(0), fTime(0),
       fGlobalTime(0) {}
 
 shielding_Hit::~shielding_Hit() {}
 
+// Older setter: location, parent track ID, particle and process names.
 void shielding_Hit::Set(double edep, G4ThreeVector location, int copynum,
                         double tme, G4int parent, G4String part,
                         G4String proc) {
@@ -20,11 +26,13 @@ void shielding_Hit::Set(double edep, G4ThreeVector location, int copynum,
   fprocess = proc;
 }
 
+// Prints energy, location, copy number and time on one line.
 void shielding_Hit::Print() {
   std::cout << fEdep << " : " << fLocation << " : " << fCopyNum << " : "
             << fTime << std::endl;
 }
 
+// Simple accessors.
 int shielding_Hit::GetHitCopyNum() const { return fCopyNum; }
 bool shielding_Hit::isHitPrimary() const { return (fparent == 0); }
 double shielding_Hit::GetHitTime() const { return fTime; }
@@ -39,6 +47,8 @@ G4String shielding_Hit::GetParticleName() const { return fparticle; }
 G4String shielding_Hit::GetDepositionProcess() const { return fprocess; }
 
 // #ifdef SETUP_DECAY
+// Decay-chain setter used by MySensitiveDetector::ProcessHits.
+// The time argument (depTime) is stored in fTime.
 void shielding_Hit::Set(double edep, int copynum, int branchID,
                         int parentBranch, double depTime, double decayTime,
                         double origDecayTime, G4String parent,
@@ -54,6 +64,7 @@ void shielding_Hit::Set(double edep, int copynum, int branchID,
   fBranch = branch;
 }
 
+// Decay-chain accessors.
 int shielding_Hit::GetHitBranchID() const { return fBranchID; }
 G4String shielding_Hit::GetHitBranchName() const { return fBranch; }
 int shielding_Hit::GetHitParentBranchID() const { return fParentBranchID; }

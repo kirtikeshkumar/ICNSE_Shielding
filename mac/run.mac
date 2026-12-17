@@ -1,3 +1,6 @@
+# Default batch macro: 100000 events of 1 MeV gammas from the particle gun.
+# The comments below list the other generator and analysis options.
+# /generator/ and /analysis/ commands must come after /run/initialize.
 /run/initialize
 /generator/type gun
 # Other sources:

@@ -1,5 +1,8 @@
-/*This is the header physics file where we define required class and its
- * constructor and destructor function*/
+// physics.hh
+//
+// Custom modular physics list (Livermore EM, decay, radioactive decay,
+// ions). Not used at present: sim.cc uses the Geant4 "Shielding" list plus
+// G4RadioactiveDecayPhysics.
 
 #ifndef PHYSICS_HH
 #define PHYSICS_HH
@@ -17,6 +20,7 @@
 
 class MyPhysicsList : public G4VModularPhysicsList {
 public:
+  // Registers the physics constructors.
   MyPhysicsList();
   ~MyPhysicsList();
 };

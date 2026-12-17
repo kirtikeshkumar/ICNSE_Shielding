@@ -1,10 +1,15 @@
+// trackInfo.cc
+//
+// Decay-chain track information (see trackInfo.hh).
 #include "trackInfo.hh"
 #include "G4Exception.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4ios.hh"
 
+// One allocator per thread, created on first use in operator new.
 G4ThreadLocal G4Allocator<trackInformation> *aTrackInformationAllocator = 0;
 
+// Empty information: IDs and times set to -1, nothing assigned yet.
 trackInformation::trackInformation() : G4VUserTrackInformation()
 {
   DecayID = -1;
@@ -20,6 +25,7 @@ trackInformation::trackInformation() : G4VUserTrackInformation()
   BranchName = 0;
 }
 
+// Field-by-field copy (trackEndTime and origDecayParent are not copied).
 trackInformation::trackInformation(const trackInformation *aTrackInfo)
 {
   DecayID = aTrackInfo->DecayID;
@@ -35,6 +41,17 @@ trackInformation::trackInformation(const trackInformation *aTrackInfo)
   creatorProcess = aTrackInfo->creatorProcess;
 }
 
+// Builds the information of currentTrack.
+//   Init  : primary track. Branch = own track ID, parent branch 0, no decay.
+//   Copy  : ordinary secondary. Inherits everything from parentTrack's
+//           information; timeFromDecay grows by the local times of the
+//           parent and of this track.
+//   Decay : product of a radioactive decay of parentTrack. Starts a new
+//           branch (BranchID = own track ID, ParentBranchID = parent's
+//           branch, DecayID + 1). DecayTime accumulates the parent's local
+//           time in ms; origDecayTime keeps the first decay time in s;
+//           timeFromDecay restarts at this track's local time in ns.
+// Fatal error if parentTrack has no information (Copy/Decay only).
 trackInformation::trackInformation(const G4Track *parentTrack,
                                    const G4Track *currentTrack, Type type)
     : G4VUserTrackInformation()
@@ -111,8 +128,10 @@ trackInformation::trackInformation(const G4Track *parentTrack,
 
 trackInformation::~trackInformation() { ; }
 
+// Increase the decay depth by one.
 void trackInformation::incrementDecayID() { DecayID += 1; }
 
+// Print all fields (for debugging).
 void trackInformation::Print()
 {
   G4cout << "----------------------------------------" << G4endl;
@@ -130,6 +149,7 @@ void trackInformation::Print()
   G4cout << "----------------------------------------" << G4endl;
 }
 
+// Simple accessors.
 int trackInformation::GetDecayID() { return DecayID; }
 int trackInformation::GetBranchID() { return BranchID; }
 int trackInformation::GetParentBranchID() { return ParentBranchID; }
@@ -144,12 +164,17 @@ const G4ParticleDefinition *trackInformation::GetDecayParent() const
 const G4ParticleDefinition *trackInformation::GetBranch() { return BranchName; }
 bool trackInformation::GetAssignmentFlag() { return AssignmentFlag; }
 
+// The three setters below are called from PreUserTrackingAction for fields
+// that were not inherited. Each marks the information as assigned.
+
+// Branch ID = this track's ID.
 void trackInformation::SetBranchID(const G4Track *aTrack)
 {
   BranchID = aTrack->GetTrackID();
   AssignmentFlag = true;
 }
 
+// Branch name = this track's particle.
 void trackInformation::SetBranch(const G4Track *aTrack)
 {
   // BranchID = aTrack->GetTrackID();
@@ -157,6 +182,7 @@ void trackInformation::SetBranch(const G4Track *aTrack)
   AssignmentFlag = true;
 }
 
+// Decay parent = this track's particle.
 void trackInformation::SetDecayParent(const G4Track *aTrack)
 {
   // BranchID = aTrack->GetTrackID();
@@ -164,4 +190,5 @@ void trackInformation::SetDecayParent(const G4Track *aTrack)
   AssignmentFlag = true;
 }
 
+// Store the track end time (not used at present).
 void trackInformation::UpdateTrackEndTime(double TET) { trackEndTime = TET; }

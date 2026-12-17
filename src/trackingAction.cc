@@ -1,3 +1,6 @@
+// trackingAction.cc
+//
+// Decay-chain bookkeeping (see trackingAction.hh and trackInfo.hh).
 #include "trackingAction.hh"
 #include "trackInfo.hh"
 
@@ -6,6 +9,11 @@
 
 trackingAction::trackingAction() : G4UserTrackingAction() { ; }
 
+// Before transporting a track. Primaries have no information yet and get a
+// Type::Init one. Then any field not inherited from the parent is filled
+// from the track itself: branch ID (track ID), branch name and decay
+// parent (its own particle). For a primary ion such as Pb210 this makes the
+// ion the decay parent of its own branch.
 void trackingAction::PreUserTrackingAction(const G4Track *aTrack)
 {
   //   G4cout << "START TRACK: "
@@ -35,6 +43,13 @@ void trackingAction::PreUserTrackingAction(const G4Track *aTrack)
   }
 }
 
+// After transporting a track. Every secondary it produced gets a
+// trackInformation:
+//   - created by RadioactiveDecay/Radioactivation: Type::Decay, which starts
+//     a new branch whose decay parent is this track's nucleus. With USE_CRY
+//     a DecayParticle row (event, decaying particle, x, y, z in mm) is also
+//     written, once per decay product.
+//   - otherwise: Type::Copy, which inherits this track's branch.
 void trackingAction::PostUserTrackingAction(const G4Track *originalTrack)
 {
   G4TrackVector *secondaries = fpTrackingManager->GimmeSecondaries();

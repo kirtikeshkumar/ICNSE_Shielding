@@ -1,3 +1,4 @@
+# Cosmic muons from CRY (needs USE_CRY), sequential run.
 /run/initialize
 /generator/type cry
 /generator/cryInputFile cry_input.txt

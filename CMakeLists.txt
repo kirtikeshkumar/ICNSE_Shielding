@@ -1,3 +1,11 @@
+# Build of the NaI(Tl) low-threshold simulation (executable: sim).
+#
+#   cmake .. [-DUSE_MT=ON] [-DUSE_CRY=OFF]
+#   make -j
+#
+# Options:
+#   USE_MT  (OFF) multithreaded run manager; needs a multithreaded Geant4.
+#   USE_CRY (ON)  CRY cosmic-ray generator; set CRY_PATH below.
 cmake_minimum_required(VERSION 3.16 FATAL_ERROR)
 
 project(Simulation)
@@ -16,6 +24,8 @@ if(USE_MT)
 	add_definitions(-DUSE_MT)
 endif(USE_MT)
 
+# CRY: headers from ${CRY_PATH}/src, library ${CRY_PATH}/lib/libCRY.a and
+# data from ${CRY_PATH}/data. The path is machine-specific.
 option(USE_CRY "Switch CRY ON/OFF" ON)
 if(USE_CRY)
 	set(CRY_PATH "/home/kirtikesh/Softwares/cry_v1.7")
@@ -27,9 +37,13 @@ include(${Geant4_USE_FILE})
 include_directories(${PROJECT_SOURCE_DIR}/inc)
 include_directories(../..)
 
+# All sources in src/ and headers in inc/.
 file(GLOB sources ${PROJECT_SOURCE_DIR}/src/*.cc) # ${PROJECT_SOURCE_DIR}/src/*.cpp)
 file(GLOB headers ${PROJECT_SOURCE_DIR}/inc/*.hh) # ${PROJECT_SOURCE_DIR}/inc/*.h)
 
+# Copy macros, shell scripts and dat/*.txt (e.g. cry_input.txt) to the
+# build directory, where sim is run. Copied at configure time: re-run cmake
+# after editing them.
 file(GLOB MACRO_FILES
 	"mac/*.mac"
 )

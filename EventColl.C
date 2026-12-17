@@ -1,3 +1,15 @@
+// EventColl.C
+//
+// ROOT macro (post-processing), run after BranchColl.C. Reads the EventColl
+// tree of EventCollectedEdep_InternalKDecay.root, smears each energy with
+// an empirical NaI resolution, and fills:
+//   hE1   - smeared spectrum of crystal 120
+//   hEO   - smeared spectrum of the other crystals (121-123)
+//   hE1EO - coincidences: E(120) vs E(others) in events where both fired
+//           (if several other crystals fire, the last one is used)
+// Writes them to EventColl_Smeared_K.root. File names are hard-coded.
+//
+// Usage: root -l -b -q EventColl.C
 {
    gROOT->Reset();
 
@@ -72,7 +84,8 @@
 
       nbytes += BranchColl->GetEntry(i);
 
-      // Energy resolution model
+      // Energy resolution model: sigma (keV) as a quadratic in E (keV),
+      // with separate coefficients below and above 100 keV.
       if (Energy > 100)
          res = -1.252E-5 * Energy * Energy + 0.03684 * Energy + 0.96333;
       else

@@ -1,3 +1,13 @@
+// plot_energy_deposition.C
+//
+// ROOT macro: raw and resolution-smeared energy spectra of the four NaI
+// crystals, read from the NaIEvent tree of a simulation output file.
+//
+// Usage:
+//   root -l -b -q 'plot_energy_deposition.C("output_....root", "prefix")'
+//
+// Writes <prefix>.root (histograms and canvases), <prefix>_full.png and
+// <prefix>_low_energy.png.
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -13,6 +23,8 @@
 #include "TString.h"
 #include "TTree.h"
 
+// inputPath    : simulation output file containing the NaIEvent tree.
+// outputPrefix : prefix of the output ROOT and PNG files.
 void plot_energy_deposition(
     const char *inputPath = "output_500000_CRY_20261217.root",
     const char *outputPrefix = "energy_deposition")
@@ -31,6 +43,8 @@ void plot_energy_deposition(
     return;
   }
 
+  // Full-range upper edge: the largest energy rounded up to 10 MeV, plus 5%
+  // (at least 1 MeV). Event count = largest EventID + 1.
   const double maxEnergy =
       std::max(tree->GetMaximum("EnergyDeposit_keV"),
                tree->GetMaximum("SmearedEnergy_keV"));
@@ -47,6 +61,8 @@ void plot_energy_deposition(
   }
   output.cd();
 
+  // For each crystal: four histograms (raw/smeared x full/low range) filled
+  // from the rows of that crystal with a non-zero deposit.
   constexpr int crystalCopies[] = {120, 121, 122, 123};
   TH1D *rawFull[4];
   TH1D *smearedFull[4];
@@ -89,6 +105,7 @@ void plot_energy_deposition(
       return;
     }
 
+    // Percentage of events in which this crystal saw a deposit.
     const double hitFraction =
         eventCount > 0 ? 100. * rawRows / eventCount : 0.;
     rawFull[i]->SetTitle(
@@ -112,6 +129,7 @@ void plot_energy_deposition(
     smearedLow[i]->SetLineWidth(2);
   }
 
+  // Two 2x2 canvases (full range, 0-10 MeV), raw vs smeared, log y.
   TCanvas fullCanvas("EnergyDeposit_FullRange", "NaI energy deposits", 1200,
                      900);
   fullCanvas.Divide(2, 2);

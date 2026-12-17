@@ -1,16 +1,22 @@
-/*This is the main construction file where we assign all the attributes of the
- * detector and the environment and the material of the detector*/
-
-// Including the construction header file
+// construction.cc
+//
+// Geometry and materials of the low-threshold set-up (see construction.hh).
+//
+// Layout (world coordinates, cm):
+//   - 4 NaI(Tl) crystals, r = 3.75, half-height 3.75, copy numbers 120-123,
+//     at (0,-14,-13.4), (0,-6,-13.4), (7,-10,-13.4), (-7,-10,-13.4),
+//     each in a 1.5 mm aluminium can (copy numbers 140-143)
+//   - lead pit 50 x 70 x 45 with a 25 x 50 x 40 cavity open at the top
+//   - 0.5 mm copper lining in the cavity
+//   - 5 cm borated-PE lid (centre z = 25) and 5 cm lead lid (centre z = 30)
 #include "construction.hh"
 #include "G4Exception.hh"
 #include <G4LogicalVolume.hh>
 #include <algorithm>
 #include <string>
 
-// In the constructor function we use std::cin to take the dimensions of the
-// environment and the detector along with the position of the detector as user
-// input
+// Defines the materials and the world half-size (10 m per axis). The
+// commented-out messenger belongs to the shielding-scan version.
 MyDetectorConstruction::MyDetectorConstruction() {
   DefineMaterials();
   std::cout << "***********************************" << std::endl;
@@ -41,6 +47,8 @@ MyDetectorConstruction::MyDetectorConstruction() {
   // MatMap["SS"] = Steel;
 }
 
+// Same as the default constructor. mat and th (shield materials and
+// thicknesses) are ignored; their parsing is commented out.
 MyDetectorConstruction::MyDetectorConstruction(std::string mat,
                                                std::string th) {
   DefineMaterials();
@@ -71,28 +79,29 @@ MyDetectorConstruction::MyDetectorConstruction(std::string mat,
   // }
 }
 
-// The destructor function
+// Volumes and materials are owned by the Geant4 stores.
 MyDetectorConstruction::~MyDetectorConstruction() {}
 
+// Creates all materials. Used in this geometry: air (world), NaI, Al,
+// Pb, Cu and borated PE. HDPE, steel, Ge, vacuum and the plastic
+// scintillator (with optical properties) are left from earlier versions.
 void MyDetectorConstruction::DefineMaterials() {
-  // G4NistManager to get the required elements
   G4NistManager *nist = G4NistManager::Instance();
 
-  // Here we define the material of our detector. Here we are using Aerogel as
-  // our 		detector material which is made up of a mixture of
-  // SiO2,H2O and Carbon
+  // NIST materials: air, vinyltoluene plastic scintillator, vacuum.
   worldMat = nist->FindOrBuildMaterial("G4_AIR");
   myTolueneMat = nist->FindOrBuildMaterial("G4_PLASTIC_SC_VINYLTOLUENE");
   Vaccum = nist->FindOrBuildMaterial("G4_Galactic");
 
   G4double fractionmass;
-  // Borated Poly-ethylene 30
+  // Borated polyethylene: 95% polyethylene + 5% boron by mass.
   BoratedPE = new G4Material("BoratedPE", 1.04 * g / cm3, 2);
   BoratedPE->AddMaterial(nist->FindOrBuildMaterial("G4_POLYETHYLENE"),
                          fractionmass = 95. * perCent);
   BoratedPE->AddElement(nist->FindOrBuildElement("B"),
                         fractionmass = 5. * perCent);
 
+  // High-density polyethylene, NaI, lead, copper, germanium, aluminium.
   HDPE = new G4Material("HDPE", 0.97 * g / cm3, 1);
   HDPE->AddMaterial(nist->FindOrBuildMaterial("G4_POLYETHYLENE"),
                     100. * perCent);
@@ -115,8 +124,10 @@ void MyDetectorConstruction::DefineMaterials() {
   Mat_Al->AddMaterial(nist->FindOrBuildMaterial("G4_Al"), 100. * perCent);
   Steel = nist->FindOrBuildMaterial("G4_STAINLESS-STEEL");
 
-  // Defining the refractive index of the Aerogel detector and the environment
-  // so that 	  we can see the Cherenkov Light
+  // Optical properties (only relevant if optical physics is enabled, which
+  // it is not): refractive indices for air and the plastic scintillator,
+  // the scintillator emission spectrum, and a perfectly reflecting surface.
+  // Photon energies span 0.2-0.9 um wavelengths.
   G4double energy[2] = {1.239841939 * eV / 0.9, 1.239841939 * eV / 0.2};
   G4double rindexWorld[2] = {1.0, 1.0};
   G4double rindexPVT[2] = {1.58, 1.58};
@@ -169,6 +180,9 @@ void MyDetectorConstruction::DefineMaterials() {
   mirrorSurface->SetMaterialPropertiesTable(mptMirror);
 }
 
+// Hollow cylinder closed by a disc at each end (a detector can).
+// rin: inner radius, thickness: wall and cap thickness, halfHtIn: inner
+// half-height; all in cm. The caps are added outside the inner height.
 G4VSolid *MyDetectorConstruction::ClosedHollowCylinder(double rin,
                                                        double thickness,
                                                        double halfHtIn) {
@@ -188,6 +202,7 @@ G4VSolid *MyDetectorConstruction::ClosedHollowCylinder(double rin,
   return ClosedCyl;
 }
 
+// NaI crystal: solid cylinder, radius 3.75 cm, half-height 3.75 cm.
 G4LogicalVolume *MyDetectorConstruction::ConstructNaI() {
   solidNaI = new G4Tubs("NaICrystal", 0 * cm, 3.75 * cm, 3.75 * cm, 0 * deg,
                         360 * deg);
@@ -195,13 +210,18 @@ G4LogicalVolume *MyDetectorConstruction::ConstructNaI() {
   return logicNaI;
 }
 
+// Places the crystals, their cans and the shield in the world.
 void MyDetectorConstruction::ConstructDetectorSetup() {
   // logicHPGe = ConstructHPGe();
+  // Aluminium can: inner radius 3.85 cm, 1.5 mm walls, inner half-height
+  // 3.85 cm (0.1 cm gap around the crystal).
   solidNaIClad = ClosedHollowCylinder(3.85, 0.15, 3.85);
   logicNaI = ConstructNaI();
   logicNaIClad = new G4LogicalVolume(solidNaIClad, Mat_Al, "logicNaIClad");
   fNaIVolumes.push_back(logicNaI);
 
+  // Crystal positions relative to the set-up centre locSetup: two crystals
+  // 8 cm apart along y, two 14 cm apart along x.
   std::vector<G4ThreeVector> posNaI;
   posNaI.push_back(G4ThreeVector(0., -4. * cm, 0.));
   posNaI.push_back(G4ThreeVector(0., 4. * cm, 0.));
@@ -210,6 +230,7 @@ void MyDetectorConstruction::ConstructDetectorSetup() {
 
   G4ThreeVector locSetup = G4ThreeVector(0., -10.0 * cm, -13.4 * cm);
 
+  // Place the crystals with copy numbers 120-123 (overlap check on).
   for (int iter = 0; iter < posNaI.size(); iter++) {
     std::string name = "physNaI_" + std::to_string(iter);
     int copy = 120 + iter;
@@ -218,7 +239,10 @@ void MyDetectorConstruction::ConstructDetectorSetup() {
     std::cout << copy << " Placed at: " << posNaI[iter] + locSetup << std::endl;
   }
 
+  // Kept for the K-40 generator.
   fNaIPhysical = physNaI;
+
+  // Place a can at each crystal position, copy numbers 140-143.
 
   for (int iter = 0; iter < physNaI.size(); iter++) {
     int copy = 140 + iter;
@@ -229,7 +253,8 @@ void MyDetectorConstruction::ConstructDetectorSetup() {
                           logicNaIClad, name, logicWorld, true, copy, true));
   }
 
-  // Lead Pit
+  // Lead pit: 50 x 70 x 45 cm box minus a 25 x 50 x 40 cm cavity shifted
+  // 2.5 cm up, so the cavity is open at the top.
   G4VSolid *boxout =
       new G4Box("Boxout", 0.5 * 50. * cm, 0.5 * 70. * cm, 0.5 * 45. * cm);
   G4VSolid *boxin =
@@ -240,7 +265,7 @@ void MyDetectorConstruction::ConstructDetectorSetup() {
   physPb1 = new G4PVPlacement(0, G4ThreeVector(0., 0., 0.), logicPb, "physPb1",
                               logicWorld, false, 0, true);
 
-  // Copper Lining
+  // Copper lining: 0.5 mm walls inside the cavity, open at the top.
   G4VSolid *boxout2 =
       new G4Box("Boxout2", 0.5 * 25. * cm, 0.5 * 50. * cm, 0.5 * 40. * cm);
   G4VSolid *boxin2 =
@@ -251,7 +276,7 @@ void MyDetectorConstruction::ConstructDetectorSetup() {
   physCu = new G4PVPlacement(0, G4ThreeVector(0., 0., 2.5 * cm), logicCu,
                              "physCu", logicWorld, false, 0, true);
 
-  // BP Lid
+  // Borated-PE lid, 5 cm thick, on top of the pit (z = 22.5 to 27.5 cm).
   G4Box *bpLid =
       new G4Box("Boxout", 0.5 * 25. * cm, 0.5 * 50. * cm, 0.5 * 5. * cm);
   G4LogicalVolume *logicBPLid =
@@ -260,7 +285,7 @@ void MyDetectorConstruction::ConstructDetectorSetup() {
       new G4PVPlacement(0, G4ThreeVector(0., 0., 25. * cm), logicBPLid,
                         "physBPLid", logicWorld, false, 0, true);
 
-  // Lead Lid
+  // Lead lid, 5 cm thick, above the BP lid (z = 27.5 to 32.5 cm).
   G4Box *pbLid =
       new G4Box("Boxout", 0.5 * 25. * cm, 0.5 * 50. * cm, 0.5 * 5. * cm);
   G4LogicalVolume *logicPbLid = new G4LogicalVolume(pbLid, Lead, "logicPbLid");
@@ -269,6 +294,9 @@ void MyDetectorConstruction::ConstructDetectorSetup() {
                         "physPbLid", logicWorld, false, 0, true);
 }
 
+// Rectangular shell: box of outer size xsz*ysz*zsz minus an inner box
+// smaller by thickness on every side (cm). offset shifts the cavity along
+// -x. Not used by the current geometry.
 G4VSolid *MyDetectorConstruction::ConstructShell(double xsz, double ysz,
                                                  double zsz, double thickness,
                                                  double offset = 0.0) {
@@ -283,8 +311,8 @@ G4VSolid *MyDetectorConstruction::ConstructShell(double xsz, double ysz,
   return shell;
 }
 
-// The Construct function where we define the material of the detector and
-// define the physical and logical volume of the environment and detector.
+// Builds the geometry and returns the world. The commented-out block parsed
+// the material/thickness lists of the shielding-scan version.
 G4VPhysicalVolume *MyDetectorConstruction::Construct() {
 
   // The following part is for parsing the run.mac to get material and
@@ -309,7 +337,7 @@ G4VPhysicalVolume *MyDetectorConstruction::Construct() {
   //               "Size of Material List and Widhts not same. Aborting.");
   // }
 
-  // Defining the world environment
+  // World: 20 m air cube (half-size 10 m), copy number 100.
   solidWorld = new G4Box("solidWorld", xWorld, yWorld, zWorld);
   logicWorld = new G4LogicalVolume(solidWorld, worldMat, "logicWorld");
   // logicWorld= new G4LogicalVolume(solidWorld,Vaccum,"logicWorld");
@@ -319,7 +347,6 @@ G4VPhysicalVolume *MyDetectorConstruction::Construct() {
   // ConstructSingleSheet();
   ConstructDetectorSetup();
 
-  // Finally we return the physWorld as output
   return physWorld;
 }
 
@@ -368,6 +395,8 @@ G4VPhysicalVolume *MyDetectorConstruction::Construct() {
 //     }
 // }
 
+// Called per thread. Creates the sensitive detector "SensitiveDetector",
+// registers it with the SD manager and attaches it to the NaI crystals.
 void MyDetectorConstruction::ConstructSDandField() {
   //   G4cout << "G4WT" << G4Threading::G4GetThreadId() << " >
   //   ConstructSDandField"
