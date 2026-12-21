@@ -1,0 +1,5 @@
+/run/initialize
+/generator/type decay
+/generator/decaySource lead
+/process/had/rdm/thresholdForVeryLongDecayTime 1.0e+10 year
+/run/beamOn 100000

@@ -1,0 +1,9 @@
+returnMuons 1
+returnProtons 0
+returnGammas 0
+returnElectrons 0
+returnNeutrons 0
+latitude 21.3
+altitude 0
+date 4-6-2026
+subboxLength 0.7

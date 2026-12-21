@@ -4,9 +4,10 @@
 #include "G4UserSteppingAction.hh"
 #include "G4Step.hh"
 #include "G4RunManager.hh"
-
+#include "G4SystemOfUnits.hh"
 #include "construction.hh"
 #include "event.hh"
+#include "G4VProcess.hh"
 
 class MySteppingAction : public G4UserSteppingAction
 {
