@@ -1,3 +1,16 @@
+// BranchColl.C
+//
+// ROOT macro (post-processing). Builds per-event, per-crystal energies from
+// the BranchColl tree, keeping only deposits from branches whose name
+// contains "e+", "e-" or "gamma" (i.e. dropping alphas, recoil nuclei,
+// etc.). Writes the tree EventColl(Event, Copy, Energy) to
+// EventCollectedEdep_InternalKDecay.root. File names are hard-coded.
+//
+// Assumes all rows of an event are consecutive and that copy numbers are
+// 120-123. Rows of merged multithreaded output are not sorted by event;
+// sort them first.
+//
+// Usage: root -l -b -q BranchColl.C
 {
    //////////////////////////////////////////////////////////
    //   This file has been automatically generated
@@ -45,6 +58,7 @@
    // BranchColl->SetBranchStatus("*",0);  // disable all branches
    // TTreePlayer->SetBranchStatus("branchname",1);  // activate branchname
 
+   // Output tree: one row per event and crystal with a selected deposit.
    std::string outfname = "EventCollectedEdep_InternalKDecay.root";
    TFile *fout = TFile::Open(outfname.c_str(), "RECREATE");
 
@@ -58,6 +72,8 @@
 
    Long64_t nentries = BranchColl->GetEntries();
 
+   // Energy summed per crystal (index = copy - 120) for the current event.
+   // When EvNo changes, the previous event's non-zero sums are written.
    std::vector<Double_t> CopyEDep = {0, 0, 0, 0};
    Int_t currEv = 0;
    Long64_t nbytes = 0;

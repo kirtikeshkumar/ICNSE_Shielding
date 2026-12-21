@@ -1,3 +1,5 @@
+# Multithreaded template: the upper-case placeholders are replaced with
+# sed to produce run.mac.
 # Configure with -DUSE_MT=ON and a multithreaded Geant4 installation.
 /run/numberOfThreads NUMOFTHREADS
 /run/initialize

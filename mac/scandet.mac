@@ -1,3 +1,4 @@
+# Legacy: /detector/nCols no longer exists in this geometry.
 /detector/nCols {cols}
 /run/reinitializeGeometry 
 /run/beamOn 100

@@ -1,1 +1,2 @@
+# Legacy: loops scandet.mac over cols = 10, 20, ..., 100.
 /control/loop scandet.mac cols 10 100 10

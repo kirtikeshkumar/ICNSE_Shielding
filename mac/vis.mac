@@ -1,3 +1,5 @@
+# Visualisation set-up, executed automatically by ./sim without arguments.
+# OpenGL viewer looking along z, smooth trajectories, events accumulated.
 /vis/open OGL
 /vis/viewer/set/viewpointVector 0.0 0.0 1.0 
 /vis/viewer/zoom 5

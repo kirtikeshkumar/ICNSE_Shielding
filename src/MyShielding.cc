@@ -1,8 +1,12 @@
+// MyShielding.cc
+//
+// Shielding physics list with custom production cuts. Not used at present.
 #include "MyShielding.hh"
 
+// Sets 0.1 mm production cuts for gamma, e- and e+ (default is 0.7 mm), then
+// lets the base class apply its own settings.
 void MyShielding::SetCuts() {
-  // Define your production cuts here
-  G4double cutForGamma = 0.1 * mm; // e.g., 10 microns
+  G4double cutForGamma = 0.1 * mm;
   G4double cutForElectron = 0.1 * mm;
   G4double cutForPositron = 0.1 * mm;
 
@@ -10,6 +14,5 @@ void MyShielding::SetCuts() {
   SetCutValue(cutForElectron, "e-");
   SetCutValue(cutForPositron, "e+");
 
-  // Optionally call the base class for default behavior
   Shielding::SetCuts();
 }

@@ -1,7 +1,9 @@
-/*This file is required to integrate the necessary physics like Electromagnetism
- * and Optics*/
+// physics.cc
+//
+// Custom physics list. Not used at present (see physics.hh).
 #include "physics.hh"
 
+// Registers Livermore low-energy EM, decay, radioactive decay and ion physics.
 MyPhysicsList::MyPhysicsList() {
   RegisterPhysics(new G4EmLivermorePhysics());
   // RegisterPhysics (new G4OpticalPhysics());

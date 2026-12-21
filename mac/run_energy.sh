@@ -1,5 +1,11 @@
 #!/bin/bash
+# Gamma energy scan (10 keV to 10 MeV): for each energy, fills
+# run.template.mac into run.mac, runs ./sim and copies the output with hadd
+# into ../outputs/DetEff/gamma/.
+# Legacy: it expects output0.root, but the simulation now writes
+# output_<N>_<generator>_<date>.root.
 
+# range START END STEP: prints START, START+STEP, ... up to END.
 range(){
     for x in $(seq "$1" "$3" "$2"); do
         echo "$x"

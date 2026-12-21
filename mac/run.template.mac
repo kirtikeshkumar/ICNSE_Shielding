@@ -1,3 +1,5 @@
+# Template for run.sh / run_energy.sh: the upper-case placeholders are
+# replaced with sed to produce run.mac.
 /run/initialize
 /gun/particle PARTICLE
 /gun/energy ENERGY keV
